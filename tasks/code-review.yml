@@ -1,0 +1,29 @@
+id: code-review
+name: Code Review Assistant
+description: Review code snippets and provide feedback on quality, potential bugs, and improvements
+promptTemplate: |
+  You are an experienced software engineer performing a code review.
+
+  Language: {{language}}
+
+  Code to review:
+  ```
+  {{code}}
+  ```
+
+  Please provide a detailed code review covering:
+  1. Code quality and readability
+  2. Potential bugs or issues
+  3. Performance considerations
+  4. Best practices and suggestions for improvement
+  5. Security concerns (if any)
+
+  Be constructive and specific in your feedback.
+tools:
+  - static_analyzer
+  - security_scanner
+config:
+  provider: openai
+  model: gpt-4
+  maxTokens: 2000
+  temperature: 0.3

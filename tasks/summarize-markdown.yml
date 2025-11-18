@@ -1,0 +1,22 @@
+id: summarize-markdown
+name: Summarize Markdown
+description: Summarize the content of a markdown file into key points
+promptTemplate: |
+  You are a helpful assistant that summarizes markdown documents.
+
+  Please read the following markdown content and provide a concise summary with the key points:
+
+  {{content}}
+
+  Provide a summary in the following format:
+  - Main topic: [topic]
+  - Key points: [bullet list of 3-5 key points]
+  - Conclusion: [brief conclusion]
+tools:
+  - file_reader
+  - text_analyzer
+config:
+  provider: openai
+  model: gpt-4
+  maxTokens: 1000
+  temperature: 0.5
