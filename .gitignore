@@ -1,6 +1,7 @@
 node_modules/
 dist/
 *.log
+logs/
 .env
 *.db
 *.sqlite
@@ -9,3 +10,5 @@ dist/
 .idea/
 *.swp
 *.swo
+coverage/
+.vitest/

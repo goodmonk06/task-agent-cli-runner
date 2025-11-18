@@ -1,223 +1,169 @@
 # Task Agent CLI Runner
 
-A powerful CLI-based AI task agent runner that allows you to define tasks in YAML and execute them using LLM-powered agents (OpenAI or Anthropic). All task runs are logged locally for easy tracking and history review.
+A production-ready CLI-based AI task agent runner that enables you to define, execute, and track AI-powered tasks using YAML configurations. Built with TypeScript, it supports multiple LLM providers (OpenAI and Anthropic) and provides comprehensive task execution history.
 
-## Features
+## Overview
 
-- Define tasks using simple YAML files
-- Support for both OpenAI and Anthropic LLM providers
-- Local storage of task run history using SQLite
-- Template-based prompts with variable substitution
-- Tool interface for future extensibility
-- Easy-to-use CLI commands
+This CLI tool allows developers and teams to:
+- Define reusable AI tasks using simple YAML files
+- Execute tasks with type-safe inputs and comprehensive logging
+- Track execution history with SQLite storage
+- Use template-based prompts with variable substitution
+- Monitor performance with built-in metrics
+- Scale easily with Docker support
 
-## Installation
+Perfect for automation workflows, content generation, code review, and any task that benefits from LLM-powered processing.
+
+## Tech Stack
+
+- **Runtime**: Node.js 20+ with TypeScript
+- **CLI Framework**: Commander.js
+- **LLM Providers**: OpenAI GPT-4 & Anthropic Claude
+- **Storage**: SQLite (better-sqlite3)
+- **Validation**: Zod
+- **Testing**: Vitest
+- **Logging**: Winston
+- **Code Quality**: ESLint, Prettier
+
+## Domain Model
+
+### Core Entities
+
+**TaskDefinition**
+- `id`: Unique identifier
+- `name`: Human-readable name
+- `description`: What the task does
+- `promptTemplate`: Template with {{variable}} placeholders
+- `tools`: Array of tool names (interface for future extensions)
+- `config`: LLM configuration (provider, model, temperature, etc.)
+
+**TaskRun**
+- `id`: UUID for the run
+- `taskId`: Reference to TaskDefinition
+- `startedAt`: ISO timestamp
+- `finishedAt`: ISO timestamp (when complete)
+- `status`: running | completed | failed
+- `inputJson`: Input parameters provided
+- `outputText`: LLM response
+- `logJson`: Execution metadata (duration, tokens, errors, etc.)
+
+### Relationships
+
+```
+TaskDefinition (1) ──< (N) TaskRun
+```
+
+Each TaskDefinition can have multiple TaskRuns, creating an audit trail of all executions.
+
+## Getting Started
+
+### Requirements
+
+- Node.js 20 or higher
+- npm or pnpm
+- API key for OpenAI or Anthropic (or both)
+
+### Setup Steps
+
+1. **Clone and install dependencies**
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/task-agent-cli-runner.git
+git clone <repository-url>
 cd task-agent-cli-runner
-
-# Install dependencies
 npm install
+```
 
-# Build the project
+2. **Configure environment**
+
+```bash
+cp .env.example .env
+# Edit .env and add your API keys:
+# OPENAI_API_KEY=sk-...
+# ANTHROPIC_API_KEY=sk-ant-...
+```
+
+3. **Build the project**
+
+```bash
 npm run build
-
-# (Optional) Link for global usage
-npm link
 ```
 
-## Setup
-
-Set up your API keys as environment variables:
+4. **Seed demo data**
 
 ```bash
-# For OpenAI
-export OPENAI_API_KEY="your-openai-api-key"
-
-# For Anthropic
-export ANTHROPIC_API_KEY="your-anthropic-api-key"
+npm run db:seed
 ```
 
-Or create a `.env` file in the project root:
-
-```
-OPENAI_API_KEY=your-openai-api-key
-ANTHROPIC_API_KEY=your-anthropic-api-key
-```
-
-## Usage
-
-### Create a Sample Task
+5. **Run demo**
 
 ```bash
-agent init-task [task-name]
+npm run demo
 ```
 
-This creates a sample YAML file in the `tasks/` directory.
-
-Example:
-```bash
-agent init-task my-first-task
-# Creates: tasks/my-first-task.yml
-```
-
-### List All Tasks
+### Development Mode
 
 ```bash
-agent list
+# Run in dev mode with hot reload
+npm run dev -- list
+
+# Run tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Check types
+npm run typecheck
+
+# Lint code
+npm run lint
+
+# Format code
+npm run format
 ```
 
-Output:
-```
-Found 3 task(s):
+### Docker Setup
 
-  Summarize Markdown (summarize-markdown)
-    Description: Summarize the content of a markdown file into key points
-    Tools: file_reader, text_analyzer
-    Provider: openai
-
-  Email Reply Generator (email-reply)
-    Description: Generate professional email reply drafts based on the incoming email
-    Tools: email_formatter, tone_analyzer
-    Provider: anthropic
-```
-
-### Run a Task
+1. **Using Docker Compose** (recommended)
 
 ```bash
-agent run <task-name> --input '{"key": "value"}'
+# Copy environment file
+cp .env.example .env
+# Edit .env with your API keys
+
+# Build and run
+docker compose up
+
+# Run commands
+docker compose exec app node dist/cli.js list
 ```
 
-Example with markdown summarization:
-```bash
-agent run summarize-markdown --input '{
-  "content": "# My Project\n\nThis is a great project that does amazing things..."
-}'
-```
-
-Example with email reply generation:
-```bash
-agent run email-reply --input '{
-  "from": "john@example.com",
-  "subject": "Meeting Request",
-  "body": "Hi, I would like to schedule a meeting next week to discuss the project.",
-  "context": "Accept the meeting and suggest Tuesday at 2pm"
-}'
-```
-
-### View Task History
+2. **Using Docker directly**
 
 ```bash
-agent history <task-name> [--limit <number>]
+# Build image
+docker build -t task-agent-runner .
+
+# Run container
+docker run -it --rm \
+  -v $(pwd)/tasks:/app/tasks \
+  -v $(pwd)/logs:/app/logs \
+  -e OPENAI_API_KEY=your-key \
+  task-agent-runner node dist/cli.js list
 ```
 
-Example:
-```bash
-agent history email-reply --limit 5
-```
+## Example Flow: Email Reply Generation
 
-Output:
-```
-Run history for Email Reply Generator (last 3 runs):
+This demonstrates the complete vertical slice from task definition to execution.
 
-1. Run ID: a1b2c3d4-e5f6-7890-abcd-ef1234567890
-   Status: completed
-   Started: 11/18/2025, 10:30:45 AM
-   Duration: 2.34s
-   Input: {"from":"john@example.com","subject":"Meeting Request",...}
-   Output: Dear John,
-
-Thank you for reaching out. I would be happy to meet with you...
-```
-
-## Task Definition Format
-
-Tasks are defined in YAML files in the `tasks/` directory. Here's the structure:
-
-```yaml
-id: unique-task-id
-name: Human Readable Task Name
-description: What this task does
-promptTemplate: |
-  Your prompt here with {{variable}} placeholders
-  The variables will be replaced with values from the input JSON.
-
-  Example: Hello {{name}}, your email is {{email}}.
-tools:
-  - tool_name_1
-  - tool_name_2
-config:
-  provider: openai  # or anthropic
-  model: gpt-4      # optional, defaults based on provider
-  maxTokens: 1000   # optional
-  temperature: 0.7  # optional
-```
-
-### Template Variables
-
-Use `{{variableName}}` in your `promptTemplate` to insert values from the input JSON:
-
-```yaml
-promptTemplate: |
-  Summarize this text: {{text}}
-  Focus on: {{focus_area}}
-```
-
-When running:
-```bash
-agent run task-name --input '{"text": "Long text...", "focus_area": "main points"}'
-```
-
-## Example Tasks
-
-### 1. Summarize Markdown Files
-
-**File:** `tasks/summarize-markdown.yml`
-
-```yaml
-id: summarize-markdown
-name: Summarize Markdown
-description: Summarize the content of a markdown file into key points
-promptTemplate: |
-  You are a helpful assistant that summarizes markdown documents.
-
-  Please read the following markdown content and provide a concise summary with the key points:
-
-  {{content}}
-
-  Provide a summary in the following format:
-  - Main topic: [topic]
-  - Key points: [bullet list of 3-5 key points]
-  - Conclusion: [brief conclusion]
-tools:
-  - file_reader
-  - text_analyzer
-config:
-  provider: openai
-  model: gpt-4
-  maxTokens: 1000
-  temperature: 0.5
-```
-
-**Usage:**
-```bash
-agent run summarize-markdown --input '{
-  "content": "# Project Overview\n\nThis project implements a task runner..."
-}'
-```
-
-### 2. Generate Email Replies
-
-**File:** `tasks/email-reply.yml`
+### 1. Task Definition (tasks/email-reply.yml)
 
 ```yaml
 id: email-reply
 name: Email Reply Generator
 description: Generate professional email reply drafts
 promptTemplate: |
-  You are a professional email assistant. Generate a polite and professional reply draft.
+  You are a professional email assistant. Generate a polite reply.
 
   Original Email:
   From: {{from}}
@@ -227,10 +173,7 @@ promptTemplate: |
 
   Context/Instructions: {{context}}
 
-  Please generate a reply that:
-  - Is professional and courteous
-  - Addresses all points raised
-  - Follows the context/instructions provided
+  Generate a professional reply with greeting and closing.
 tools:
   - email_formatter
   - tone_analyzer
@@ -241,7 +184,8 @@ config:
   temperature: 0.7
 ```
 
-**Usage:**
+### 2. Execution
+
 ```bash
 agent run email-reply --input '{
   "from": "client@company.com",
@@ -251,67 +195,85 @@ agent run email-reply --input '{
 }'
 ```
 
-### 3. Code Review Assistant
+### 3. Output
 
-**File:** `tasks/code-review.yml`
+```
+[OK] Task completed successfully!
 
-```yaml
-id: code-review
-name: Code Review Assistant
-description: Review code and provide feedback
-promptTemplate: |
-  You are an experienced software engineer performing a code review.
+Output:
+Hi there,
 
-  Language: {{language}}
+Thanks for checking in! I'm pleased to report that the project is
+progressing smoothly and we're on track to meet our milestones.
 
-  Code to review:
-  ```
-  {{code}}
-  ```
+We've completed the initial phase and are now moving into implementation.
+I'll send you a more detailed update by end of week with specifics on
+what we've accomplished and what's coming next.
 
-  Please provide a detailed code review covering:
-  1. Code quality and readability
-  2. Potential bugs or issues
-  3. Performance considerations
-  4. Best practices and improvements
-  5. Security concerns
-config:
-  provider: openai
-  model: gpt-4
-  maxTokens: 2000
-  temperature: 0.3
+Please let me know if you have any specific questions or concerns.
+
+Best regards
+
+Run ID: 550e8400-e29b-41d4-a716-446655440000
 ```
 
-**Usage:**
+### 4. View History
+
 ```bash
-agent run code-review --input '{
-  "language": "javascript",
-  "code": "function add(a, b) { return a + b; }"
+agent history email-reply
+
+# Output shows:
+# - All previous runs
+# - Execution times
+# - Status (completed/failed)
+# - Input/output previews
+```
+
+## CLI Commands
+
+### Core Commands
+
+```bash
+# List all available tasks
+agent list
+
+# Create a new task template
+agent init-task my-task
+
+# Run a task
+agent run <task-name> --input '{"key": "value"}'
+
+# View execution history
+agent history <task-name> [--limit 20]
+
+# Run demo (if API keys configured)
+npm run demo
+
+# Seed database with sample data
+npm run db:seed
+```
+
+### Examples
+
+```bash
+# Summarize markdown content
+agent run summarize-markdown --input '{
+  "content": "# My Document\n\nThis is the content..."
 }'
-```
 
-## Storage
+# Review code
+agent run code-review --input '{
+  "language": "typescript",
+  "code": "function example() { return true; }"
+}'
 
-Task runs are stored in `task-runs.db` (SQLite database) in your project root. This includes:
-
-- Run ID and metadata
-- Input parameters
-- Output text
-- Execution logs
-- Start/finish timestamps
-- Status (running/completed/failed)
-
-## Development
-
-```bash
-# Run in development mode
-npm run dev
-
-# Build TypeScript
-npm run build
-
-# Watch mode (auto-rebuild)
-npm run watch
+# Generate email reply
+agent run email-reply --input '{
+  "from": "user@example.com",
+  "subject": "Question",
+  "body": "Can you help?",
+  "context": "Provide helpful response"
+}'
 ```
 
 ## Project Structure
@@ -319,50 +281,190 @@ npm run watch
 ```
 task-agent-cli-runner/
 ├── src/
-│   ├── cli.ts                 # CLI entry point
-│   ├── types/
-│   │   └── index.ts           # TypeScript type definitions
-│   ├── services/
-│   │   ├── taskLoader.ts      # YAML task loader
-│   │   ├── llmClient.ts       # LLM client wrapper (OpenAI/Anthropic)
-│   │   ├── taskRunner.ts      # Task execution engine
-│   │   └── storage.ts         # SQLite storage layer
-│   ├── commands/
-│   │   └── index.ts           # CLI command implementations
-│   └── utils/
-│       └── promptTemplate.ts  # Template processing utilities
-├── tasks/                      # Task definition YAML files
-│   ├── summarize-markdown.yml
+│   ├── cli.ts                    # CLI entry point
+│   ├── types/                    # TypeScript type definitions
+│   │   └── index.ts
+│   ├── schemas/                  # Zod validation schemas
+│   │   └── index.ts
+│   ├── lib/                      # Shared utilities
+│   │   ├── logger.ts            # Winston logging
+│   │   ├── errors.ts            # Error handling
+│   │   └── metrics.ts           # Performance metrics
+│   ├── services/                 # Core business logic
+│   │   ├── taskLoader.ts        # YAML task loading
+│   │   ├── llmClient.ts         # LLM provider integration
+│   │   ├── taskRunner.ts        # Task execution engine
+│   │   └── storage.ts           # SQLite persistence
+│   ├── commands/                 # CLI command implementations
+│   │   └── index.ts
+│   ├── utils/                    # Helper functions
+│   │   └── promptTemplate.ts    # Template processing
+│   └── scripts/                  # Utility scripts
+│       ├── seed.ts              # Database seeding
+│       └── demo.ts              # Demo runner
+├── tasks/                        # Task YAML definitions
 │   ├── email-reply.yml
+│   ├── summarize-markdown.yml
 │   └── code-review.yml
-├── package.json
-├── tsconfig.json
-└── README.md
+├── tests/                        # Test files (*.test.ts)
+├── logs/                         # Application logs
+├── dist/                         # Compiled JavaScript
+├── Dockerfile                    # Container definition
+├── docker-compose.yml            # Docker orchestration
+├── vitest.config.ts             # Test configuration
+├── tsconfig.json                # TypeScript configuration
+├── .env.example                 # Environment template
+└── README.md                     # This file
 ```
 
-## Tech Stack
+## Creating Custom Tasks
 
-- **Node.js + TypeScript**: Core runtime and language
-- **Commander.js**: CLI framework
-- **OpenAI SDK**: OpenAI API integration
-- **Anthropic SDK**: Claude API integration
-- **better-sqlite3**: Local SQLite database
-- **js-yaml**: YAML parsing
+1. **Create a YAML file** in `tasks/` directory:
 
-## Future Enhancements
+```yaml
+id: my-custom-task
+name: My Custom Task
+description: What this task does
+promptTemplate: |
+  Your prompt here with {{variable}} placeholders.
+  Use {{input}} for user input.
+  Multiple variables: {{var1}}, {{var2}}
+tools:
+  - tool_name_1
+  - tool_name_2
+config:
+  provider: openai  # or anthropic
+  model: gpt-4      # or claude-3-5-sonnet-20241022
+  maxTokens: 2000
+  temperature: 0.7
+```
 
-- Actual tool implementation (currently tools are just logged)
-- Streaming responses for real-time output
-- Web UI for task management
-- Task chaining and workflows
-- Scheduled task execution
-- Export/import task definitions
-- Plugin system for custom tools
+2. **Run your task**:
+
+```bash
+agent run my-custom-task --input '{"variable": "value"}'
+```
+
+## Testing
+
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Generate coverage report
+npm run test:coverage
+```
+
+### Test Coverage
+
+- **Unit Tests**: Schema validation, prompt processing
+- **Integration Tests**: Storage, task loading, execution
+- **Service Tests**: LLM client, task runner
+
+## Logging and Monitoring
+
+### Log Files
+
+- `logs/combined.log` - All logs
+- `logs/error.log` - Error logs only
+
+### Log Levels
+
+Set via `LOG_LEVEL` environment variable:
+- `error` - Errors only
+- `warn` - Warnings and errors
+- `info` - General information (default)
+- `debug` - Detailed debugging
+
+### Metrics
+
+The system tracks:
+- LLM request counts (success/failure)
+- Response times
+- Token usage
+- Task execution duration
+
+Access metrics via `metrics.printSummary()` or check logs.
+
+## Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OPENAI_API_KEY` | OpenAI API key | - |
+| `ANTHROPIC_API_KEY` | Anthropic API key | - |
+| `LOG_LEVEL` | Logging verbosity | `info` |
+| `NODE_ENV` | Environment mode | `development` |
+
+## Error Handling
+
+The system includes comprehensive error handling:
+
+- **ValidationError**: Invalid input or configuration
+- **NotFoundError**: Task not found
+- **ExternalServiceError**: LLM provider errors
+- **TaskExecutionError**: Execution failures
+
+All errors are logged with context and stack traces.
+
+## Future Extensions
+
+### Phase 3+ Ideas
+
+- **Advanced Tools**: Implement actual tool calling (file system, web search, API calls)
+- **Streaming Responses**: Real-time output for long-running tasks
+- **Task Chaining**: Connect multiple tasks into workflows
+- **Web UI**: Browser-based task management dashboard
+- **Scheduled Execution**: Cron-like task scheduling
+- **Plugin System**: Third-party extensions and custom providers
+- **Multi-tenancy**: User/team isolation
+- **Task Templates**: Pre-built task library
+- **Webhooks**: Event-driven integrations
+- **Rate Limiting**: API usage controls
+- **Cost Tracking**: Token/cost analytics per task
+- **Vector Storage**: RAG capabilities for context-aware tasks
+
+### Integration Ideas
+
+- **CI/CD Integration**: GitHub Actions, GitLab CI
+- **Notification Systems**: Slack, Discord, email alerts
+- **Monitoring**: Prometheus metrics, Grafana dashboards
+- **Authentication**: OAuth2, API keys, JWT
+- **Multi-model**: Support for more LLM providers (Gemini, Cohere, local models)
+
+## Contributing
+
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch
+3. Add tests for new features
+4. Ensure all tests pass
+5. Submit a pull request
 
 ## License
 
 MIT
 
-## Contributing
+## Support
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+- **Issues**: GitHub Issues
+- **Documentation**: This README and inline code comments
+- **Examples**: See `tasks/` directory for sample tasks
+
+---
+
+**Quick Start Checklist**:
+- [ ] Install Node.js 20+
+- [ ] Clone repository
+- [ ] Run `npm install`
+- [ ] Copy `.env.example` to `.env`
+- [ ] Add API keys to `.env`
+- [ ] Run `npm run build`
+- [ ] Run `npm run db:seed`
+- [ ] Run `npm run demo`
+- [ ] Try `agent list` and `agent run`
+
+Happy task automation! 🚀

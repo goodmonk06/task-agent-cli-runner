@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-agent-runner
+    volumes:
+      - ./tasks:/app/tasks
+      - ./logs:/app/logs
+      - task-runs-data:/app/data
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - task-agent-network
+
+networks:
+  task-agent-network:
+    driver: bridge
+
+volumes:
+  task-runs-data:

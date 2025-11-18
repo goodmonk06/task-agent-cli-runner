@@ -2,12 +2,16 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 import { TaskDefinition } from '../types';
+import { TaskDefinitionSchema, validateData } from '../schemas';
+import logger from '../lib/logger';
+import { ValidationError, NotFoundError } from '../lib/errors';
 
 export class TaskLoader {
   private tasksDir: string;
 
   constructor(tasksDir: string = path.join(process.cwd(), 'tasks')) {
     this.tasksDir = tasksDir;
+    logger.info(`TaskLoader initialized with directory: ${tasksDir}`);
   }
 
   /**
@@ -15,11 +19,14 @@ export class TaskLoader {
    */
   loadAll(): TaskDefinition[] {
     if (!fs.existsSync(this.tasksDir)) {
+      logger.warn(`Tasks directory does not exist: ${this.tasksDir}`);
       return [];
     }
 
     const files = fs.readdirSync(this.tasksDir)
       .filter(file => file.endsWith('.yml') || file.endsWith('.yaml'));
+
+    logger.info(`Found ${files.length} task files in ${this.tasksDir}`);
 
     const tasks: TaskDefinition[] = [];
 
@@ -28,8 +35,9 @@ export class TaskLoader {
       try {
         const task = this.loadTask(filePath);
         tasks.push(task);
+        logger.debug(`Loaded task: ${task.id} from ${file}`);
       } catch (error) {
-        console.error(`Error loading task from ${file}:`, error);
+        logger.error(`Error loading task from ${file}:`, error);
       }
     }
 
@@ -40,21 +48,19 @@ export class TaskLoader {
    * Load a single task definition from a YAML file
    */
   loadTask(filePath: string): TaskDefinition {
-    const content = fs.readFileSync(filePath, 'utf8');
-    const data = yaml.load(content) as any;
+    try {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const data = yaml.load(content) as any;
 
-    if (!data.id || !data.name || !data.promptTemplate) {
-      throw new Error(`Invalid task definition in ${filePath}: missing required fields (id, name, promptTemplate)`);
+      // Validate using zod schema
+      const validatedTask = validateData(TaskDefinitionSchema, data) as TaskDefinition;
+
+      logger.info(`Successfully loaded and validated task: ${validatedTask.id}`);
+      return validatedTask;
+    } catch (error) {
+      logger.error(`Failed to load task from ${filePath}:`, error);
+      throw new ValidationError(`Invalid task definition in ${filePath}`, { error });
     }
-
-    return {
-      id: data.id,
-      name: data.name,
-      description: data.description || '',
-      promptTemplate: data.promptTemplate,
-      tools: data.tools || [],
-      config: data.config || {}
-    };
   }
 
   /**
@@ -62,7 +68,26 @@ export class TaskLoader {
    */
   findTask(nameOrId: string): TaskDefinition | null {
     const tasks = this.loadAll();
-    return tasks.find(t => t.name === nameOrId || t.id === nameOrId) || null;
+    const task = tasks.find(t => t.name === nameOrId || t.id === nameOrId) || null;
+
+    if (!task) {
+      logger.warn(`Task not found: ${nameOrId}`);
+      return null;
+    }
+
+    logger.info(`Found task: ${task.id}`);
+    return task;
+  }
+
+  /**
+   * Find a task by name or id (throws if not found)
+   */
+  findTaskOrThrow(nameOrId: string): TaskDefinition {
+    const task = this.findTask(nameOrId);
+    if (!task) {
+      throw new NotFoundError('Task', nameOrId);
+    }
+    return task;
   }
 
   /**
