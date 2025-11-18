@@ -1,0 +1,52 @@
+id: api-documentation-generator
+name: API Documentation Generator
+description: Generate comprehensive API documentation from code or specifications
+version: "1.0.0"
+author: Task Agent Team
+category: documentation
+tags:
+  - documentation
+  - api
+  - developer-tools
+promptTemplate: |
+  You are a technical writer specializing in API documentation.
+  Generate clear, comprehensive documentation for the following API.
+
+  {{#if code}}
+  Source Code:
+  ```{{language}}
+  {{code}}
+  ```
+  {{/if}}
+
+  {{#if spec}}
+  API Specification:
+  {{spec}}
+  {{/if}}
+
+  API Name: {{apiName}}
+  Description: {{description}}
+
+  Generate documentation that includes:
+  - Overview and purpose
+  - Authentication requirements
+  - Base URL and versioning
+  - Detailed endpoint documentation:
+    - HTTP method and path
+    - Request parameters (path, query, body)
+    - Request examples
+    - Response format and status codes
+    - Response examples (success and error cases)
+  - Error codes and handling
+  - Rate limiting information
+  - Code examples in popular languages
+
+  Format the documentation in clean markdown.
+tools:
+  - code_parser
+  - schema_validator
+config:
+  provider: openai
+  model: gpt-4
+  maxTokens: 3000
+  temperature: 0.4

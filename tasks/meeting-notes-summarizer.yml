@@ -1,0 +1,42 @@
+id: meeting-notes-summarizer
+name: Meeting Notes Summarizer
+description: Transform raw meeting notes or transcripts into structured summaries
+version: "1.0.0"
+author: Task Agent Team
+category: productivity
+tags:
+  - meeting
+  - summarization
+  - productivity
+promptTemplate: |
+  You are an executive assistant specializing in meeting documentation.
+  Transform the following meeting notes into a clear, structured summary.
+
+  Meeting Title: {{title}}
+  Date: {{date}}
+  Attendees: {{attendees}}
+
+  Raw Notes/Transcript:
+  {{content}}
+
+  Create a structured summary with:
+  1. Executive Summary (2-3 sentences)
+  2. Key Discussion Points
+     - For each point, include context and outcomes
+  3. Decisions Made
+     - List all decisions with responsible parties
+  4. Action Items
+     - Task, owner, and deadline for each
+  5. Next Steps
+  6. Parking Lot (items tabled for future discussion)
+
+  Format in clear markdown with bullet points and tables where appropriate.
+  Be concise but capture all important information.
+tools:
+  - text_analyzer
+  - action_item_extractor
+config:
+  provider: anthropic
+  model: claude-3-5-sonnet-20241022
+  maxTokens: 2000
+  temperature: 0.5

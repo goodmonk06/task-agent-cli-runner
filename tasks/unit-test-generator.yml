@@ -1,0 +1,40 @@
+id: unit-test-generator
+name: Unit Test Generator
+description: Generate comprehensive unit tests for code functions
+version: "1.0.0"
+author: Task Agent Team
+category: code
+tags:
+  - testing
+  - code-quality
+  - automation
+promptTemplate: |
+  You are an expert software engineer specializing in test-driven development.
+  Generate comprehensive unit tests for the following code.
+
+  Language: {{language}}
+  Testing Framework: {{framework}}
+
+  Code to test:
+  ```{{language}}
+  {{code}}
+  ```
+
+  Generate unit tests that:
+  - Test all major functionality and edge cases
+  - Include positive and negative test cases
+  - Test boundary conditions
+  - Have clear, descriptive test names
+  - Follow {{framework}} best practices
+  - Include setup/teardown if needed
+  - Add comments explaining complex test scenarios
+
+  Provide the complete test file with proper imports and structure.
+tools:
+  - code_analyzer
+  - test_framework_validator
+config:
+  provider: openai
+  model: gpt-4
+  maxTokens: 2500
+  temperature: 0.3

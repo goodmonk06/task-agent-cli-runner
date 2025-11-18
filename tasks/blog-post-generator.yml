@@ -1,0 +1,45 @@
+id: blog-post-generator
+name: Blog Post Generator
+description: Generate complete blog posts from topics and outlines
+version: "1.0.0"
+author: Task Agent Team
+category: content
+tags:
+  - content-generation
+  - writing
+  - blogging
+promptTemplate: |
+  You are a professional content writer and blogger. Create an engaging,
+  well-structured blog post based on the following specifications.
+
+  Topic: {{topic}}
+  Target Audience: {{audience}}
+  Tone: {{tone}}
+  Word Count Target: {{wordCount}}
+
+  {% if outline %}
+  Outline:
+  {{outline}}
+  {% endif %}
+
+  {% if keywords %}
+  Include these keywords naturally: {{keywords}}
+  {% endif %}
+
+  Requirements:
+  - Start with an attention-grabbing hook
+  - Use clear headings and subheadings
+  - Include practical examples or tips
+  - End with a strong conclusion and call-to-action
+  - Write in an engaging, conversational style
+  - Use proper formatting (markdown)
+
+  Generate the complete blog post now.
+tools:
+  - text_formatter
+  - keyword_optimizer
+config:
+  provider: anthropic
+  model: claude-3-5-sonnet-20241022
+  maxTokens: 3000
+  temperature: 0.8

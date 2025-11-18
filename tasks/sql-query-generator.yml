@@ -1,0 +1,44 @@
+id: sql-query-generator
+name: SQL Query Generator
+description: Generate SQL queries from natural language descriptions
+version: "1.0.0"
+author: Task Agent Team
+category: data
+tags:
+  - database
+  - sql
+  - data-processing
+promptTemplate: |
+  You are a database expert specializing in SQL query optimization.
+  Generate an efficient SQL query based on the following requirements.
+
+  Database Type: {{dbType}}
+
+  Schema Information:
+  {{schema}}
+
+  Query Requirements:
+  {{requirements}}
+
+  Generate:
+  1. The SQL query with proper formatting
+  2. Explanation of the query logic
+  3. Any indexes that would improve performance
+  4. Potential optimizations
+  5. Example result set structure
+
+  Ensure the query:
+  - Follows {{dbType}} syntax
+  - Uses proper JOIN types
+  - Includes appropriate WHERE clauses
+  - Has clear aliases
+  - Is optimized for performance
+  - Handles NULL values appropriately
+tools:
+  - sql_validator
+  - query_optimizer
+config:
+  provider: openai
+  model: gpt-4
+  maxTokens: 1500
+  temperature: 0.2
